@@ -80,7 +80,7 @@ QuickTix/
 - User registration & login, JWT validation, and role-based access
 - Catalogue APIs for **Movies**, **Cities**, **Genres**, and **Languages**
 - Separate MySQL databases for identity and catalogue data
-- Cloudinary image uploads and TMDb movie lookup
+- Cloudinary image uploads and TMDb movie lookup.
 
 ### 3️⃣ Theatre Management Service (`8082`)
 - Theatre registration & management by owners
