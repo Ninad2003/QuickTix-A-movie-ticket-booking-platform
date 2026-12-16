@@ -64,8 +64,9 @@ QuickTix/
 │   ├── identity-service/          # Combined Auth and Catalogue Spring Boot app
 │   └── catalogue/                 # Original standalone catalogue project
 ├── theatre-operations-service/    # Theatres, Shows, Screens, Seats & Seat Locks
-├── booking-service/               # Booking Lifecycle
-├── payment-service/               # Razorpay Payment Processing
+├── ticketing-service/
+│   ├── booking-service/            # Main booking app with payment integrated
+│   └── payment-service/            # Original standalone payment source
 ├── docker-compose.yml             # Full-stack Docker deployment
 ├── .env.example                   # Environment variable template
 └── README.md
@@ -168,8 +169,7 @@ cd eureka && mvn spring-boot:run
 cd gateway && mvn spring-boot:run
 cd platform_service/identity-service && mvn spring-boot:run
 cd theatre-operations-service && mvn spring-boot:run
-cd booking-service && mvn spring-boot:run
-cd payment-service && mvn spring-boot:run
+cd ticketing-service/booking-service && mvn spring-boot:run
 ```
 
 ---

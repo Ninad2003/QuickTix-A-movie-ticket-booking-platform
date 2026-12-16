@@ -2,7 +2,13 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
 import { CreditCard, Lock, ShieldCheck, Ticket } from 'lucide-react';
-import { initiatePayment, verifyPayment, failPayment, openRazorpayCheckout } from '../api/services/paymentService';
+import {
+    initiatePayment,
+    verifyPayment,
+    failPayment,
+    completeDummyPayment,
+    openRazorpayCheckout,
+} from '../api/services/paymentService';
 import { getBookingById } from '../api/services/bookingService';
 import { confirmSeats, unlockSeats } from '../api/services/showSeatService';
 
@@ -15,6 +21,7 @@ export default function PaymentPage() {
     const [booking, setBooking] = useState(location.state?.booking || null);
     const [loading, setLoading] = useState(!location.state?.booking);
     const [processing, setProcessing] = useState(false);
+    const [dummyOrder, setDummyOrder] = useState(null);
     const [timeLeft, setTimeLeft] = useState(300); // 5 minutes default
 
     useEffect(() => {
@@ -64,6 +71,88 @@ export default function PaymentPage() {
         return `${mins}:${secs.toString().padStart(2, '0')}`;
     };
 
+    const finishSuccessfulPayment = async (currentBookingId) => {
+        if (booking.sessionId && booking.seatNumbers) {
+            try {
+                await confirmSeats({
+                    showId: booking.showId,
+                    bookingId: currentBookingId,
+                    userId: booking.userId,
+                    sessionId: booking.sessionId,
+                    seatNumbers: booking.seatNumbers,
+                });
+            } catch (confirmError) {
+                console.error('[PaymentPage] Explicit confirmation failed (backend may have already confirmed):', confirmError);
+            }
+        }
+
+        toast.success('Payment successful! Redirecting to your ticket...', { id: 'verify-payment' });
+        setProcessing(false);
+        setDummyOrder(null);
+        navigate(`/ticket/${currentBookingId}`, { replace: true });
+    };
+
+    const handlePaymentFailure = async (currentBookingId, error) => {
+        console.error('[PaymentPage] Payment failed or cancelled:', error);
+        const reason = error?.description || error?.error || 'Payment cancelled by user';
+
+        if (booking.sessionId && booking.seatNumbers) {
+            try {
+                await unlockSeats({
+                    showId: booking.showId,
+                    userId: booking.userId,
+                    sessionId: booking.sessionId,
+                    seatNumbers: booking.seatNumbers,
+                });
+            } catch (unlockError) {
+                console.error('[PaymentPage] Explicit unlock failed:', unlockError);
+            }
+        }
+
+        try {
+            toast.loading('Cancelling booking...', { id: 'cancel-booking' });
+            await failPayment({
+                bookingId: currentBookingId,
+                failureReason: reason,
+            });
+            toast.error('Payment cancelled. Your seats have been released.', { id: 'cancel-booking' });
+        } catch (cancelError) {
+            console.error('[PaymentPage] Failed to notify backend of cancellation:', cancelError);
+            toast.error('Payment cancelled. Please wait for seat lock to expire.', { id: 'cancel-booking' });
+        }
+
+        setDummyOrder(null);
+        setProcessing(false);
+    };
+
+    const handleDummyPaymentResult = async (successful) => {
+        if (!dummyOrder || !booking) return;
+
+        const currentBookingId = booking.id || booking.bookingId;
+        setProcessing(true);
+        try {
+            toast.loading('Recording simulated payment...', { id: 'verify-payment' });
+            const result = await completeDummyPayment({
+                razorpayOrderId: dummyOrder.razorpayOrderId,
+                successful,
+            });
+
+            if (!result.success) {
+                throw new Error(result.message || 'Dummy payment could not be recorded');
+            }
+
+            if (successful && result.data?.status === 'SUCCESS') {
+                await finishSuccessfulPayment(currentBookingId);
+            } else {
+                await handlePaymentFailure(currentBookingId, { error: 'Dummy payment declined' });
+            }
+        } catch (error) {
+            console.error('[PaymentPage] Dummy payment error:', error);
+            toast.error(error.message || 'Dummy payment could not be completed', { id: 'verify-payment' });
+            setProcessing(false);
+        }
+    };
+
     const handlePayment = async () => {
         if (!booking) return;
 
@@ -85,12 +174,19 @@ export default function PaymentPage() {
                 throw new Error(initResponse.message || 'Payment initiation failed');
             }
 
-            const { razorpayOrderId, amount, currency } = initResponse.data;
+            const { razorpayOrderId, amount, currency, keyId, gateway } = initResponse.data;
             console.log('[PaymentPage] Payment initiated, orderId:', razorpayOrderId);
+
+            if (gateway === 'dummy') {
+                setDummyOrder({ razorpayOrderId });
+                setProcessing(false);
+                return;
+            }
 
             // 2. Open Razorpay Checkout Modal
             await openRazorpayCheckout({
                 orderId: razorpayOrderId,
+                keyId,
                 amount: amount * 100, // Convert to paise
                 currency: currency,
                 name: 'QuickTix',
@@ -111,27 +207,7 @@ export default function PaymentPage() {
                         });
 
                         if (verifyRes.success) {
-                            // Explicit Seat Confirmation (User Request)
-                            if (booking.sessionId && booking.seatNumbers) {
-                                console.log('[PaymentPage] Explicitly confirming seats...');
-                                try {
-                                    await confirmSeats({
-                                        showId: booking.showId,
-                                        bookingId: currentBookingId,
-                                        userId: booking.userId,
-                                        sessionId: booking.sessionId,
-                                        seatNumbers: booking.seatNumbers
-                                    });
-                                    console.log('[PaymentPage] Seats confirmed explicitly');
-                                } catch (confirmError) {
-                                    console.error('[PaymentPage] Explicit confirmation failed (backend may have already confirmed):', confirmError);
-                                }
-                            }
-
-                            toast.success('Payment successful! Redirecting to your ticket...', { id: 'verify-payment' });
-                            // Reset processing BEFORE navigation
-                            setProcessing(false);
-                            navigate(`/ticket/${currentBookingId}`, { replace: true });
+                            await finishSuccessfulPayment(currentBookingId);
                         } else {
                             throw new Error(verifyRes.message || 'Payment verification failed');
                         }
@@ -141,40 +217,7 @@ export default function PaymentPage() {
                         setProcessing(false);
                     }
                 },
-                onFailure: async (error) => {
-                    console.error('[PaymentPage] Payment failed or cancelled:', error);
-                    const reason = error?.description || error?.error || 'Payment cancelled by user';
-
-                    // Explicit Seat Unlock (User Request)
-                    if (booking.sessionId && booking.seatNumbers) {
-                        console.log('[PaymentPage] Explicitly unlocking seats...');
-                        try {
-                            await unlockSeats({
-                                showId: booking.showId,
-                                userId: booking.userId,
-                                sessionId: booking.sessionId,
-                                seatNumbers: booking.seatNumbers
-                            });
-                        } catch (unlockError) {
-                            console.error('[PaymentPage] Explicit unlock failed:', unlockError);
-                        }
-                    }
-
-                    // Notify backend to cancel booking and release seats
-                    try {
-                        toast.loading('Cancelling booking...', { id: 'cancel-booking' });
-                        await failPayment({
-                            bookingId: currentBookingId,
-                            failureReason: reason
-                        });
-                        toast.error('Payment cancelled. Your seats have been released.', { id: 'cancel-booking' });
-                    } catch (cancelError) {
-                        console.error('[PaymentPage] Failed to notify backend of cancellation:', cancelError);
-                        toast.error('Payment cancelled. Please wait for seat lock to expire.', { id: 'cancel-booking' });
-                    }
-
-                    setProcessing(false);
-                }
+                onFailure: (error) => handlePaymentFailure(currentBookingId, error),
             });
 
         } catch (error) {
@@ -250,9 +293,65 @@ export default function PaymentPage() {
 
                 <p className="mt-4 text-center text-xs text-neutral-500 flex items-center justify-center gap-1">
                     <Lock className="w-3 h-3" />
-                    Payments provided by Razorpay
+                    {dummyOrder ? 'Dummy checkout — no real payment is processed' : 'Payments provided by Razorpay'}
                 </p>
             </div>
+
+            {dummyOrder && (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4">
+                    <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="dummy-checkout-title"
+                        className="w-full max-w-md rounded-xl border border-neutral-700 bg-neutral-800 p-6 shadow-2xl"
+                    >
+                        <div className="mb-5 flex items-start justify-between">
+                            <div>
+                                <h2 id="dummy-checkout-title" className="text-xl font-bold text-white">
+                                    QuickTix Dummy Checkout
+                                </h2>
+                                <p className="mt-1 text-sm text-green-400">Development simulation</p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => handleDummyPaymentResult(false)}
+                                disabled={processing}
+                                aria-label="Cancel dummy payment"
+                                className="text-neutral-400 hover:text-white disabled:opacity-50"
+                            >
+                                ✕
+                            </button>
+                        </div>
+                        <div className="mb-5 rounded-lg bg-neutral-900 p-4">
+                            <p className="text-sm text-neutral-400">Booking #{booking.id || bookingId}</p>
+                            <p className="mt-1 text-2xl font-bold text-white">
+                                ₹{booking.totalAmount || booking.amount}
+                            </p>
+                        </div>
+                        <p className="mb-6 text-sm text-neutral-300">
+                            No real payment will be made. Choose an outcome to test the booking flow.
+                        </p>
+                        <div className="space-y-3">
+                            <button
+                                type="button"
+                                onClick={() => handleDummyPaymentResult(true)}
+                                disabled={processing}
+                                className="w-full rounded-lg bg-green-600 px-4 py-3 font-semibold text-white hover:bg-green-700 disabled:opacity-50"
+                            >
+                                {processing ? 'Processing...' : 'Simulate successful payment'}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => handleDummyPaymentResult(false)}
+                                disabled={processing}
+                                className="w-full rounded-lg border border-neutral-600 px-4 py-3 font-semibold text-neutral-200 hover:bg-neutral-700 disabled:opacity-50"
+                            >
+                                Simulate failed payment
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

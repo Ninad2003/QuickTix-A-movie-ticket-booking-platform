@@ -17,7 +17,7 @@ import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
-@RestControllerAdvice
+@RestControllerAdvice(basePackages = "com.quicktix.showseat_service")
 public class ShowSeatGlobalExceptionHandler {
 
     @ExceptionHandler(ShowNotFoundException.class)

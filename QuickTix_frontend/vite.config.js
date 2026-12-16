@@ -49,6 +49,14 @@ export default defineConfig({
                 target: 'http://localhost:8083',
                 changeOrigin: true,
             },
+            '/bookings': {
+                target: 'http://localhost:8089',
+                changeOrigin: true,
+            },
+            '/payments': {
+                target: 'http://localhost:8089',
+                changeOrigin: true,
+            },
             '/ws': {
                 target: 'http://localhost:8083',
                 changeOrigin: true,

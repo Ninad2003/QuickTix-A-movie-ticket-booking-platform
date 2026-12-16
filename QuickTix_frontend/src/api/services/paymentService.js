@@ -26,6 +26,14 @@ export const initiatePayment = async (paymentData, idempotencyKey) => {
     return response.data;
 };
 
+export const completeDummyPayment = async ({ razorpayOrderId, successful }) => {
+    const response = await api.post('/payments/mock/complete', {
+        razorpayOrderId,
+        successful,
+    });
+    return response.data;
+};
+
 /**
  * Get payment details by ID
  * @param {number|string} paymentId - Payment ID
@@ -95,6 +103,7 @@ export const loadRazorpayScript = () => {
  * Open Razorpay checkout
  * @param {Object} options - Razorpay options
  * @param {string} options.orderId - Razorpay order ID
+ * @param {string} options.keyId - Razorpay key ID used to create the order
  * @param {number} options.amount - Amount in paise
  * @param {string} options.currency - Currency code
  * @param {string} options.name - Business name
@@ -104,20 +113,15 @@ export const loadRazorpayScript = () => {
  * @param {Function} options.onFailure - Failure callback
  */
 export const openRazorpayCheckout = async (options) => {
-    const Razorpay = await loadRazorpayScript();
+    const razorpayKey = options.keyId;
+    if (!razorpayKey) {
+        throw new Error('Razorpay key ID missing from payment initiation response');
+    }
 
-    const razorpayKey = import.meta.env.VITE_RAZORPAY_KEY_ID;
+    const Razorpay = await loadRazorpayScript();
     console.log('[Razorpay] Key ID:', razorpayKey ? razorpayKey.substring(0, 10) + '...' : 'NOT FOUND');
     console.log('[Razorpay] Order ID:', options.orderId);
     console.log('[Razorpay] Amount:', options.amount);
-
-    if (!razorpayKey) {
-        console.error('[Razorpay] FATAL: VITE_RAZORPAY_KEY_ID is not set!');
-        if (options.onFailure) {
-            options.onFailure({ error: 'Razorpay key not configured' });
-        }
-        return;
-    }
 
     const rzp = new Razorpay({
         key: razorpayKey,
