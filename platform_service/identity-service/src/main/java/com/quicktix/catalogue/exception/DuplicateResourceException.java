@@ -1,4 +1,4 @@
-﻿package com.quicktix.catalogue.exception;
+package com.quicktix.catalogue.exception;
 
 public class DuplicateResourceException extends RuntimeException {
 

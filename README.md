@@ -63,8 +63,7 @@ QuickTix/
 ├── platform_service/
 │   ├── identity-service/          # Combined Auth and Catalogue Spring Boot app
 │   └── catalogue/                 # Original standalone catalogue project
-├── theatre-management-service/    # Theatres, Screens, Shows
-├── showseat-service/              # Seat Layout, Availability & Locking
+├── theatre-operations-service/    # Theatres, Shows, Screens, Seats & Seat Locks
 ├── booking-service/               # Booking Lifecycle
 ├── payment-service/               # Razorpay Payment Processing
 ├── docker-compose.yml             # Full-stack Docker deployment
@@ -82,25 +81,19 @@ QuickTix/
 - Separate MySQL databases for identity and catalogue data
 - Cloudinary image uploads and TMDb movie lookup.
 
-### 3️⃣ Theatre Management Service (`8082`)
-- Theatre registration & management by owners
-- Screen configuration with seat layouts
-- Show scheduling with time overlap validation
-- Ownership-enforced authorization
+### 2️⃣ Theatre Operations Service (`8083`)
+- Theatre registration, screens, and show scheduling
+- MongoDB-backed show and seat-layout documents
+- Redis-backed seat availability and temporary seat locks
+- Theatre owner authorization and seat booking operations
 
-### 4️⃣ ShowSeat Service (`8086`)
-- MongoDB-based seat layout storage
-- Real-time seat availability via Redis bitmask
-- Redis-based temporary seat locking with TTL
-- Seat lock, confirm, and unlock endpoints
-
-### 5️⃣ Booking Service (`8084`)
+### 3️⃣ Booking Service (`8084`)
 - Booking creation & lifecycle management
-- Integration with ShowSeat Service for seat operations
+- Integration with Theatre Operations Service for show and seat operations
 - Payment status tracking (PENDING → CONFIRMED / FAILED)
 - Session-based idempotency
 
-### 6️⃣ Payment Service (`8085`)
+### 4️⃣ Payment Service (`8085`)
 - Razorpay order creation & verification
 - Webhook-based payment confirmation
 - Automatic booking status updates
@@ -174,8 +167,7 @@ Then start each service:
 cd eureka && mvn spring-boot:run
 cd gateway && mvn spring-boot:run
 cd platform_service/identity-service && mvn spring-boot:run
-cd theatre-management-service && mvn spring-boot:run
-cd showseat-service && mvn spring-boot:run
+cd theatre-operations-service && mvn spring-boot:run
 cd booking-service && mvn spring-boot:run
 cd payment-service && mvn spring-boot:run
 ```
@@ -188,10 +180,9 @@ cd payment-service && mvn spring-boot:run
 |-----------------------|---------------------------------|---------------------------------------------|
 | API Gateway           | `http://localhost:8080`         | —                                           |
 | Platform Service      | `http://localhost:8081`         | `http://localhost:8081/swagger-ui.html`      |
-| Theatre Management    | `http://localhost:8082`         | `http://localhost:8082/swagger-ui.html`      |
+| Theatre Operations    | `http://localhost:8083`         | `http://localhost:8083/swagger-ui.html`      |
 | Booking Service       | `http://localhost:8084`         | `http://localhost:8084/swagger-ui.html`      |
 | Payment Service       | `http://localhost:8085`         | `http://localhost:8085/swagger-ui.html`      |
-| ShowSeat Service      | `http://localhost:8086`         | `http://localhost:8086/swagger-ui.html`      |
 | Eureka Dashboard      | `http://localhost:8761`         | —                                           |
 | Zipkin Dashboard      | `http://localhost:9411`         | —                                           |
 
@@ -204,7 +195,7 @@ cd payment-service && mvn spring-boot:run
 cd platform_service/identity-service && mvn test
 
 # Run tests for all services
-for svc in platform_service/identity-service theatre-management-service showseat-service booking-service payment-service; do
+for svc in platform_service/identity-service theatre-operations-service booking-service payment-service; do
   echo "Testing $svc..."
   (cd $svc && mvn test)
 done

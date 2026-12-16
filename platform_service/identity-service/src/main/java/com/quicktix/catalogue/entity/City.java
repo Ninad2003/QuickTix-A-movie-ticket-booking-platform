@@ -1,4 +1,4 @@
-﻿package com.quicktix.catalogue.entity;
+package com.quicktix.catalogue.entity;
 
 import java.time.LocalDateTime;
 

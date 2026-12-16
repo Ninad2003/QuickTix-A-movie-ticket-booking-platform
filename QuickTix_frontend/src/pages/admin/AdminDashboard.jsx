@@ -111,35 +111,49 @@ export function AdminDashboard() {
             setLoading(true);
             setError(null);
 
-            const [moviesRes, genresRes, languagesRes, citiesRes] = await Promise.all([
+            // Load each dashboard section independently. A catalogue or theatre
+            // request failure must not prevent pending owner applications from
+            // appearing in the admin queue.
+            const [moviesResult, genresResult, languagesResult, citiesResult, pendingResult, theatresResult] = await Promise.allSettled([
                 getMovies({ page: 0, size: 100 }),
                 getGenres(),
                 getLanguages(),
                 getCities(),
+                getPendingOwners(),
+                getAllTheatres(),
             ]);
+
+            const moviesRes = moviesResult.status === 'fulfilled' ? moviesResult.value : [];
+            const genresRes = genresResult.status === 'fulfilled' ? genresResult.value : [];
+            const languagesRes = languagesResult.status === 'fulfilled' ? languagesResult.value : [];
+            const citiesRes = citiesResult.status === 'fulfilled' ? citiesResult.value : [];
+            const pendingRes = pendingResult.status === 'fulfilled' ? pendingResult.value : [];
+            const theatresRes = theatresResult.status === 'fulfilled' ? theatresResult.value : [];
 
             const moviesList = moviesRes?.content || moviesRes || [];
             setMovies(Array.isArray(moviesList) ? moviesList : []);
             setGenres(Array.isArray(genresRes) ? genresRes : []);
             setLanguages(Array.isArray(languagesRes) ? languagesRes : []);
             setCities(Array.isArray(citiesRes) ? citiesRes : []);
+            setPendingOwners(Array.isArray(pendingRes) ? pendingRes : []);
+            setTheatres(Array.isArray(theatresRes) ? theatresRes : []);
+            setStats({
+                movies: Array.isArray(moviesList) ? moviesList.length : 0,
+                theatres: Array.isArray(theatresRes) ? theatresRes.length : 0,
+                pendingOwners: Array.isArray(pendingRes) ? pendingRes.length : 0,
+                cities: Array.isArray(citiesRes) ? citiesRes.length : 0,
+            });
 
-            try {
-                const [pendingRes, theatresRes] = await Promise.all([
-                    getPendingOwners(),
-                    getAllTheatres(),
-                ]);
-                setPendingOwners(Array.isArray(pendingRes) ? pendingRes : []);
-                setTheatres(Array.isArray(theatresRes) ? theatresRes : []);
-                setStats({
-                    movies: moviesList.length,
-                    theatres: (theatresRes || []).length,
-                    pendingOwners: (pendingRes || []).length,
-                    cities: (citiesRes || []).length,
-                });
-            } catch (adminErr) {
-                console.log('[AdminDashboard] Admin-only fetch failed:', adminErr);
-                setStats({ movies: moviesList.length, theatres: 0, pendingOwners: 0, cities: (citiesRes || []).length });
+            if (pendingResult.status === 'rejected') {
+                console.error('[AdminDashboard] Failed to fetch pending owner applications:', pendingResult.reason);
+            }
+            if (theatresResult.status === 'rejected') {
+                console.error('[AdminDashboard] Failed to fetch theatres:', theatresResult.reason);
+            }
+            for (const [section, result] of [['movies', moviesResult], ['genres', genresResult], ['languages', languagesResult], ['cities', citiesResult]]) {
+                if (result.status === 'rejected') {
+                    console.error(`[AdminDashboard] Failed to fetch ${section}:`, result.reason);
+                }
             }
         } catch (err) {
             console.error('[AdminDashboard] Error:', err);

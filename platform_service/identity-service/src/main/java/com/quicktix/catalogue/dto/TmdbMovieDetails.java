@@ -1,4 +1,4 @@
-﻿package com.quicktix.catalogue.dto;
+package com.quicktix.catalogue.dto;
 
 import java.math.BigDecimal;
 import java.util.List;

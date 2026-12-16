@@ -5,12 +5,11 @@ import axios from 'axios';
  * for JWT authentication and error handling
  */
 const api = axios.create({
-    baseURL: import.meta.env.VITE_API_BASE_URL,
+    // Relative URLs use the Vite dev-server proxies configured in vite.config.js.
+    baseURL: import.meta.env.VITE_API_BASE_URL || '',
     timeout: 30000,
     headers: {
         'Content-Type': 'application/json',
-        // Always add ngrok header to skip browser warning page
-        'ngrok-skip-browser-warning': 'true',
     },
 });
 

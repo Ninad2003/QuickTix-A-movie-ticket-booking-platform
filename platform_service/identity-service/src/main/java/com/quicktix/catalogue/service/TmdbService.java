@@ -1,4 +1,4 @@
-﻿package com.quicktix.catalogue.service;
+package com.quicktix.catalogue.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.quicktix.catalogue.dto.TmdbMovieDetails;

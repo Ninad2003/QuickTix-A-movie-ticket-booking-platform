@@ -1,4 +1,4 @@
-﻿package com.quicktix.catalogue.scheduler;
+package com.quicktix.catalogue.scheduler;
 
 
 import java.time.LocalDate;

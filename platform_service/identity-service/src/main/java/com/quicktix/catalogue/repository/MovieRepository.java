@@ -1,4 +1,4 @@
-﻿package com.quicktix.catalogue.repository;
+package com.quicktix.catalogue.repository;
 
 import java.time.LocalDate;
 import java.util.List;

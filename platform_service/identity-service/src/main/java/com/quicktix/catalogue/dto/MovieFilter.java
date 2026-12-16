@@ -1,4 +1,4 @@
-﻿package com.quicktix.catalogue.dto;
+package com.quicktix.catalogue.dto;
 
 import com.quicktix.catalogue.enums.MovieStatus;
 

@@ -15,6 +15,45 @@ export default defineConfig({
     },
     server: {
         proxy: {
+            // Route browser requests through Vite so local services do not need
+            // browser CORS configuration during development.
+            '/theatres': {
+                target: 'http://localhost:8083',
+                changeOrigin: true,
+            },
+            '/screens': {
+                target: 'http://localhost:8083',
+                changeOrigin: true,
+            },
+            '/owners': {
+                target: 'http://localhost:8083',
+                changeOrigin: true,
+            },
+            '/api/shows': {
+                target: 'http://localhost:8083',
+                changeOrigin: true,
+            },
+            '/layouts': {
+                target: 'http://localhost:8083',
+                changeOrigin: true,
+            },
+            '/seats': {
+                target: 'http://localhost:8083',
+                changeOrigin: true,
+            },
+            '/seat-availability': {
+                target: 'http://localhost:8083',
+                changeOrigin: true,
+            },
+            '/api/show-seat': {
+                target: 'http://localhost:8083',
+                changeOrigin: true,
+            },
+            '/ws': {
+                target: 'http://localhost:8083',
+                changeOrigin: true,
+                ws: true,
+            },
             '/catalogue-api': {
                 target: 'http://localhost:8081',
                 changeOrigin: true,

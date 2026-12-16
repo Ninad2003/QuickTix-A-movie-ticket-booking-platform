@@ -131,6 +131,7 @@ export function AddShowModal({
                             value={form.endTime}
                             onChange={(e) => setForm(prev => ({ ...prev, endTime: e.target.value }))}
                             className="mt-1"
+                            required
                         />
                         <FormError message={errors?.endTime} />
                     </div>

@@ -1,4 +1,4 @@
-﻿package com.quicktix.catalogue.enums;
+package com.quicktix.catalogue.enums;
 
 public enum MovieStatus {
     UPCOMING,

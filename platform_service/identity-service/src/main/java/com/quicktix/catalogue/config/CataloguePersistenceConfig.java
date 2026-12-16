@@ -1,4 +1,4 @@
-﻿package com.quicktix.catalogue.config;
+package com.quicktix.catalogue.config;
 
 import javax.sql.DataSource;
 

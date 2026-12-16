@@ -1,4 +1,4 @@
-﻿package com.quicktix.catalogue.service;
+package com.quicktix.catalogue.service;
 
 import java.util.List;
 
