@@ -109,49 +109,25 @@ services:
   # IDENTITY SERVICE
   # ============================================================
   
-  identity-service:
-    build: ./identity-service
-    container_name: quicktix-identity
+  platform_service:
+    build: ./platform_service/identity-service
+    container_name: quicktix-platform
     ports:
       - "8081:8081"
     networks:
       - quicktix-network
     environment:
-      - DATABASE_URL=jdbc:mysql://mysql:3306/identity_service
-      - DATABASE_USERNAME=root
-      - DATABASE_PASSWORD=${MYSQL_ROOT_PASSWORD:-123456}
+      - IDENTITY_DATABASE_URL=${IDENTITY_DATABASE_URL:-jdbc:mysql://mysql:3306/identity_service}
+      - IDENTITY_DATABASE_USERNAME=${IDENTITY_DATABASE_USERNAME:-root}
+      - IDENTITY_DATABASE_PASSWORD=${IDENTITY_DATABASE_PASSWORD:-${MYSQL_ROOT_PASSWORD:-123456}}
+      - CATALOGUE_DATABASE_URL=${CATALOGUE_DATABASE_URL:-jdbc:mysql://mysql:3306/catalogue_service}
+      - CATALOGUE_DATABASE_USERNAME=${CATALOGUE_DATABASE_USERNAME:-root}
+      - CATALOGUE_DATABASE_PASSWORD=${CATALOGUE_DATABASE_PASSWORD:-${MYSQL_ROOT_PASSWORD:-123456}}
+      - EUREKA_CLIENT_ENABLED=${EUREKA_CLIENT_ENABLED:-false}
       - EUREKA_URI=http://eureka:8761/eureka
       - JWT_SECRET=${JWT_SECRET:-my-super-secure-secret-key-1234567890}
       - ZIPKIN_URL=http://zipkin:9411/api/v2/spans
     depends_on:
-      eureka:
-        condition: service_healthy
-      mysql:
-        condition: service_healthy
-
-  # ============================================================
-  # CATALOGUE SERVICE
-  # ============================================================
-  
-  catalogue-service:
-    build: ./catalogue
-    container_name: quicktix-catalogue
-    ports:
-      - "8087:8087"
-    networks:
-      - quicktix-network
-    environment:
-      - DATABASE_URL=jdbc:mysql://mysql:3306/catalogue_service
-      - DATABASE_USERNAME=root
-      - DATABASE_PASSWORD=${MYSQL_ROOT_PASSWORD:-123456}
-      - EUREKA_URI=http://eureka:8761/eureka
-      - CLOUDINARY_CLOUD_NAME=${CLOUDINARY_CLOUD_NAME:-}
-      - CLOUDINARY_API_KEY=${CLOUDINARY_API_KEY:-}
-      - CLOUDINARY_API_SECRET=${CLOUDINARY_API_SECRET:-}
-      - ZIPKIN_URL=http://zipkin:9411/api/v2/spans
-    depends_on:
-      eureka:
-        condition: service_healthy
       mysql:
         condition: service_healthy
 

@@ -24,6 +24,9 @@ public class MongoConfig {
     @Value("${spring.data.mongodb.uri}")
     private String mongoUri;
 
+    @Value("${spring.data.mongodb.database:quicktix_shows}")
+    private String mongoDatabase;
+
     @Bean
     public MongoClient mongoClient() {
         ConnectionString connectionString = new ConnectionString(mongoUri);
@@ -45,7 +48,7 @@ public class MongoConfig {
 
     @Bean
     public MongoDatabaseFactory mongoDatabaseFactory(MongoClient mongoClient) {
-        return new SimpleMongoClientDatabaseFactory(mongoClient, "quicktix_shows");
+        return new SimpleMongoClientDatabaseFactory(mongoClient, mongoDatabase);
     }
 
     @Bean

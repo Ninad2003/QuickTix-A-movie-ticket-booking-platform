@@ -33,6 +33,12 @@ public class RedisConfig {
     
     @Value("${spring.data.redis.password:}")
     private String redisPassword;
+
+    @Value("${spring.data.redis.username:}")
+    private String redisUsername;
+
+    @Value("${spring.data.redis.ssl.enabled:false}")
+    private boolean redisSsl;
     
     @Value("${spring.data.redis.database:0}")
     private int redisDatabase;
@@ -43,6 +49,10 @@ public class RedisConfig {
         redisConfig.setHostName(redisHost);
         redisConfig.setPort(redisPort);
         redisConfig.setDatabase(redisDatabase);
+
+        if (redisUsername != null && !redisUsername.isBlank()) {
+            redisConfig.setUsername(redisUsername);
+        }
         
         if (redisPassword != null && !redisPassword.isEmpty()) {
             redisConfig.setPassword(redisPassword);
@@ -65,11 +75,16 @@ public class RedisConfig {
                         .build())
                 .build();
         
-        LettucePoolingClientConfiguration clientConfig = LettucePoolingClientConfiguration.builder()
+        var clientConfigBuilder = LettucePoolingClientConfiguration.builder()
                 .poolConfig(poolConfig)
                 .clientOptions(clientOptions)
-                .commandTimeout(Duration.ofSeconds(5))
-                .build();
+                .commandTimeout(Duration.ofSeconds(5));
+
+        if (redisSsl) {
+            clientConfigBuilder.useSsl();
+        }
+
+        LettucePoolingClientConfiguration clientConfig = clientConfigBuilder.build();
         
         return new LettuceConnectionFactory(redisConfig, clientConfig);
     }

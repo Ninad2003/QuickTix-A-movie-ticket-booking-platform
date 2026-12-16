@@ -11,9 +11,9 @@ import org.springframework.web.bind.annotation.PathVariable;
  * Feign client for Catalogue Service.
  * 
  * Provides declarative REST client for movie-related operations.
- * Uses Eureka service discovery via service name "CATALOGUE-SERVICE".
+ * Uses Eureka service discovery via service name "PLATFORM-SERVICE".
  */
-@FeignClient(name = "CATALOGUE-SERVICE", configuration = FeignConfig.class, fallbackFactory = CatalogueFeignClientFallbackFactory.class)
+@FeignClient(name = "PLATFORM-SERVICE", configuration = FeignConfig.class, fallbackFactory = CatalogueFeignClientFallbackFactory.class)
 public interface CatalogueFeignClient {
 
     /**

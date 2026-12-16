@@ -17,15 +17,10 @@ spring:
             allowedHeaders: "*"
             allowCredentials: true
       routes:
-        - id: identity-service
-          uri: lb://IDENTITY-SERVICE
+        - id: platform-service
+          uri: lb://PLATFORM-SERVICE
           predicates:
-            - Path=/auth/**
-
-        - id: catalogue-service
-          uri: lb://CATALOGUE-SERVICE
-          predicates:
-            - Path=/movies/**,/cities/**,/genres/**,/languages/**
+            - Path=/auth/**,/movies/**,/cities/**,/genres/**,/languages/**,/admin/tmdb/**
 
         - id: theatre-service
           uri: lb://THEATRE-SERVICE

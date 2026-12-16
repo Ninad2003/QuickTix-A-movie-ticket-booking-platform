@@ -12,9 +12,9 @@ import org.springframework.web.bind.annotation.RequestParam;
  * Feign client for Identity Service.
  * 
  * Provides declarative REST client for role management operations.
- * Uses Eureka service discovery via service name "IDENTITY-SERVICE".
+ * Uses Eureka service discovery via service name "PLATFORM-SERVICE".
  */
-@FeignClient(name = "IDENTITY-SERVICE", configuration = FeignConfig.class, fallbackFactory = IdentityFeignClientFallbackFactory.class)
+@FeignClient(name = "PLATFORM-SERVICE", configuration = FeignConfig.class, fallbackFactory = IdentityFeignClientFallbackFactory.class)
 public interface IdentityFeignClient {
 
     /**

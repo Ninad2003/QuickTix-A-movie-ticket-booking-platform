@@ -60,8 +60,9 @@ QuickTix is a production-grade, microservices-based movie ticket booking platfor
 QuickTix/
 ├── eureka/                        # Service Registry (Eureka Server)
 ├── gateway/                       # API Gateway
-├── identity-service/              # Auth & User Management
-├── catalogue/                     # Movies, Cities, Genres, Languages
+├── platform_service/
+│   ├── identity-service/          # Combined Auth and Catalogue Spring Boot app
+│   └── catalogue/                 # Original standalone catalogue project
 ├── theatre-management-service/    # Theatres, Screens, Shows
 ├── showseat-service/              # Seat Layout, Availability & Locking
 ├── booking-service/               # Booking Lifecycle
@@ -75,16 +76,11 @@ QuickTix/
 
 ## 🧩 Microservices
 
-### 1️⃣ Identity Service (`8081`)
-- User registration & login
-- JWT token generation & validation
-- Role-based access control: **ADMIN**, **THEATRE_OWNER**, **USER**
-- Theatre owner application & approval workflow
-
-### 2️⃣ Catalogue Service (`8087`)
-- Full CRUD for **Movies**, **Cities**, **Genres**, **Languages**
-- Cloudinary-powered image/poster uploads
-- Public movie browsing endpoints
+### 1️⃣ Platform Service (`8081`)
+- User registration & login, JWT validation, and role-based access
+- Catalogue APIs for **Movies**, **Cities**, **Genres**, and **Languages**
+- Separate MySQL databases for identity and catalogue data
+- Cloudinary image uploads and TMDb movie lookup
 
 ### 3️⃣ Theatre Management Service (`8082`)
 - Theatre registration & management by owners
@@ -177,8 +173,7 @@ Then start each service:
 ```bash
 cd eureka && mvn spring-boot:run
 cd gateway && mvn spring-boot:run
-cd identity-service && mvn spring-boot:run
-cd catalogue && mvn spring-boot:run
+cd platform_service/identity-service && mvn spring-boot:run
 cd theatre-management-service && mvn spring-boot:run
 cd showseat-service && mvn spring-boot:run
 cd booking-service && mvn spring-boot:run
@@ -192,12 +187,11 @@ cd payment-service && mvn spring-boot:run
 | Service               | Base URL                        | Swagger UI                                  |
 |-----------------------|---------------------------------|---------------------------------------------|
 | API Gateway           | `http://localhost:8080`         | —                                           |
-| Identity Service      | `http://localhost:8081`         | `http://localhost:8081/swagger-ui.html`      |
+| Platform Service      | `http://localhost:8081`         | `http://localhost:8081/swagger-ui.html`      |
 | Theatre Management    | `http://localhost:8082`         | `http://localhost:8082/swagger-ui.html`      |
 | Booking Service       | `http://localhost:8084`         | `http://localhost:8084/swagger-ui.html`      |
 | Payment Service       | `http://localhost:8085`         | `http://localhost:8085/swagger-ui.html`      |
 | ShowSeat Service      | `http://localhost:8086`         | `http://localhost:8086/swagger-ui.html`      |
-| Catalogue Service     | `http://localhost:8087`         | `http://localhost:8087/swagger-ui.html`      |
 | Eureka Dashboard      | `http://localhost:8761`         | —                                           |
 | Zipkin Dashboard      | `http://localhost:9411`         | —                                           |
 
@@ -207,10 +201,10 @@ cd payment-service && mvn spring-boot:run
 
 ```bash
 # Run tests for a specific service
-cd identity-service && mvn test
+cd platform_service/identity-service && mvn test
 
 # Run tests for all services
-for svc in identity-service catalogue theatre-management-service showseat-service booking-service payment-service; do
+for svc in platform_service/identity-service theatre-management-service showseat-service booking-service payment-service; do
   echo "Testing $svc..."
   (cd $svc && mvn test)
 done
