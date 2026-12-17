@@ -136,10 +136,10 @@ services:
   # ============================================================
   
   theatre-service:
-    build: ./theatre-operations-service/theatre-management-service
+    build: ./theatre-operations-service
     container_name: quicktix-theatre
     ports:
-      - "8082:8082"
+      - "8083:8083"
     networks:
       - quicktix-network
     environment:
@@ -191,10 +191,10 @@ services:
   # ============================================================
   
   booking-service:
-    build: ./booking-service
+    build: ./ticketing-service
     container_name: quicktix-booking
     ports:
-      - "8084:8084"
+      - "8089:8089"
     networks:
       - quicktix-network
     environment:
