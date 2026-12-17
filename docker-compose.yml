@@ -110,7 +110,7 @@ services:
   # ============================================================
   
   platform_service:
-    build: ./platform_service/identity-service
+    build: ./platform_service
     container_name: quicktix-platform
     ports:
       - "8081:8081"
