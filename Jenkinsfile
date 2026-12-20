@@ -11,7 +11,7 @@ pipeline {
         booleanParam(name: 'RUN_TESTS', defaultValue: true, description: 'Run Maven and frontend lint/build checks before building images')
         booleanParam(name: 'DEPLOY_TO_VM', defaultValue: true, description: 'Deploy updated containers to Oracle Cloud VM via Ansible')
         string(name: 'ORACLE_VM_HOST', defaultValue: '', description: 'Oracle Cloud VM public IP (used if deploy/ansible/inventory.ini is absent)')
-        string(name: 'DUCKDNS_DOMAIN', defaultValue: 'quicktix-app.duckdns.org', description: 'Public DuckDNS hostname for smoke test')
+        string(name: 'DUCKDNS_DOMAIN', defaultValue: 'quicktix.duckdns.org', description: 'Public DuckDNS hostname for smoke test')
         string(name: 'VITE_RAZORPAY_KEY_ID', defaultValue: '', description: 'Public Razorpay Key ID baked into frontend bundle (optional)')
     }
 

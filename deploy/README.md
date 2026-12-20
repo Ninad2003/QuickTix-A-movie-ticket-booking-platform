@@ -11,7 +11,7 @@ Pipeline architecture:
    - `TCP 22` (SSH)
    - `TCP 80` (HTTP — needed for Let's Encrypt ACME challenge & HTTP->HTTPS redirect)
    - `TCP 443` (HTTPS)
-3. In **DuckDNS** (`https://www.duckdns.org`), point your subdomain (e.g., `quicktix-app.duckdns.org`) to `130.210.16.68` and copy your DuckDNS token.
+3. In **DuckDNS** (`https://www.duckdns.org`), point `quicktix.duckdns.org` to `130.210.16.68` and copy your DuckDNS token.
 
 ---
 
