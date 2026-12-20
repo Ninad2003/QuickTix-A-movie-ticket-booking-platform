@@ -1,0 +1,6 @@
+# Copy to deploy/ansible/group_vars/all.yml and fill in your values
+duckdns_subdomain: quicktix-app
+duckdns_domain: "{{ duckdns_subdomain }}.duckdns.org"
+duckdns_token: REPLACE_WITH_YOUR_DUCKDNS_TOKEN
+certbot_email: your-email@example.com
+app_dir: /opt/quicktix

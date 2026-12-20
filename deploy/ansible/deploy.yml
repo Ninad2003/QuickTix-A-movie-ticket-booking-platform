@@ -1,0 +1,88 @@
+---
+- name: Deploy QuickTix containers to Oracle Cloud VM
+  hosts: all
+  become: false
+  vars:
+    app_dir: /opt/quicktix
+    dockerhub_password: "{{ lookup('env', 'DOCKERHUB_CREDS_PSW') | default('', true) }}"
+
+  tasks:
+    - name: Ensure deployment directory exists
+      ansible.builtin.file:
+        path: "{{ app_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Copy production docker-compose and DB init script
+      ansible.builtin.copy:
+        src: "{{ item.src }}"
+        dest: "{{ app_dir }}/{{ item.dest }}"
+        mode: "0644"
+      loop:
+        - { src: "../docker-compose.prod.yml", dest: "docker-compose.yml" }
+        - { src: "../init-db.sql", dest: "init-db.sql" }
+
+    - name: Upload production .env file when provided by CI
+      ansible.builtin.copy:
+        src: "{{ env_file_src }}"
+        dest: "{{ app_dir }}/.env"
+        mode: "0600"
+      when: env_file_src is defined and env_file_src | length > 0
+      no_log: true
+
+    - name: Update IMAGE_TAG and DOCKERHUB_USERNAME in .env
+      ansible.builtin.lineinfile:
+        path: "{{ app_dir }}/.env"
+        regexp: "^{{ item.key }}="
+        line: "{{ item.key }}={{ item.value }}"
+        create: true
+        mode: "0600"
+      loop:
+        - { key: "DOCKERHUB_USERNAME", value: "{{ dockerhub_username }}" }
+        - { key: "IMAGE_TAG", value: "{{ image_tag | default('latest') }}" }
+      when: dockerhub_username is defined and dockerhub_username | length > 0
+
+    - name: Log in to Docker Hub on target VM if credentials provided
+      ansible.builtin.shell: |
+        echo "{{ dockerhub_password }}" | docker login -u "{{ dockerhub_username }}" --password-stdin
+      when: dockerhub_password | length > 0 and dockerhub_username is defined
+      no_log: true
+      changed_when: false
+
+    - name: Pull updated container images
+      ansible.builtin.command: docker compose pull
+      args:
+        chdir: "{{ app_dir }}"
+
+    - name: Start/update QuickTix containers
+      ansible.builtin.command: docker compose up -d --remove-orphans
+      args:
+        chdir: "{{ app_dir }}"
+
+    - name: Wait for backend services to become healthy on localhost
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ item }}/actuator/health"
+        status_code: 200
+      register: health_check
+      retries: 24
+      delay: 5
+      until: health_check.status == 200
+      loop:
+        - 8081
+        - 8083
+        - 8089
+
+    - name: Verify frontend container is responding
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:3000/"
+        status_code: 200
+      register: fe_check
+      retries: 10
+      delay: 3
+      until: fe_check.status == 200
+
+    - name: Log out of Docker Hub and prune unused images
+      ansible.builtin.shell: |
+        docker logout >/dev/null 2>&1 || true
+        docker image prune -f
+      changed_when: false

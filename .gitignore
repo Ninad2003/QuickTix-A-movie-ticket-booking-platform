@@ -56,6 +56,9 @@ logs/
 .env
 .env.local
 .env.*.local
+deploy/.env.prod
+deploy/ansible/inventory.ini
+deploy/ansible/group_vars/all.yml
 
 # ---------- SQL dumps ----------
 *.sql
