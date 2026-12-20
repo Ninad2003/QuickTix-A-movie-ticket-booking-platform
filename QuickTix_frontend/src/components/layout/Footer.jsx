@@ -116,7 +116,7 @@ export function Footer() {
                 <div className="mt-12 pt-8 border-t border-border">
                     <div className="flex flex-col md:flex-row items-center justify-between gap-4">
                         <p className="text-sm text-muted-foreground flex items-center gap-1">
-                            © {currentYear} QuickTix. Made with <Heart className="h-3 w-3 text-primary fill-primary" /> by QuickTix Team
+                            © {currentYear} QuickTix. Made with <Heart className="h-3 w-3 text-primary fill-primary" /> by QuickTix Team • v1.1
                         </p>
                         <div className="flex items-center gap-2 text-sm text-muted-foreground">
                             <Mail className="h-4 w-4" />
