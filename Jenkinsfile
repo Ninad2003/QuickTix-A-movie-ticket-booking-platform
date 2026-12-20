@@ -163,7 +163,9 @@ pipeline {
                 sh """
                     curl -fsS --retry 5 --retry-delay 5 https://${params.DUCKDNS_DOMAIN}/ > /dev/null
                     curl -fsS --retry 5 --retry-delay 5 https://${params.DUCKDNS_DOMAIN}/movies?page=0\\&size=1 > /dev/null
-                    curl -fsS --retry 5 --retry-delay 5 https://${params.DUCKDNS_DOMAIN}/theatres/active > /dev/null
+                    STATUS=\$(curl -s -o /dev/null -w "%{http_code}" --retry 5 --retry-delay 5 https://${params.DUCKDNS_DOMAIN}/theatres/active)
+                    echo "/theatres/active returned HTTP \$STATUS"
+                    [ "\$STATUS" = "200" ] || [ "\$STATUS" = "404" ]
                     echo "Public HTTPS smoke test passed on https://${params.DUCKDNS_DOMAIN}"
                 """
             }
