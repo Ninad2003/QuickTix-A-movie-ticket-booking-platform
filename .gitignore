@@ -62,6 +62,7 @@ deploy/ansible/group_vars/all.yml
 
 # ---------- SQL dumps ----------
 *.sql
+!deploy/init-db.sql
 
 # ---------- Docker ----------
 # Keep docker-compose.yml and Dockerfiles tracked
