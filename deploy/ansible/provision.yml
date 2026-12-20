@@ -76,11 +76,11 @@
       community.general.ufw:
         state: enabled
 
-    - name: Allow ports 80 and 443 in Oracle Cloud iptables INPUT chain if REJECT rule exists
+    - name: Allow ports 80 and 443 in Oracle Cloud iptables INPUT chain above REJECT rule
       ansible.builtin.shell: |
         for PORT in 80 443; do
-          iptables -C INPUT -p tcp --dport "$PORT" -j ACCEPT 2>/dev/null || \
-          iptables -I INPUT 6 -m state --state NEW -p tcp --dport "$PORT" -j ACCEPT
+          iptables -C INPUT -m state --state NEW -p tcp --dport "$PORT" -j ACCEPT 2>/dev/null || \
+          iptables -I INPUT 1 -m state --state NEW -p tcp --dport "$PORT" -j ACCEPT
         done
         if command -v netfilter-persistent >/dev/null 2>&1; then
           netfilter-persistent save
